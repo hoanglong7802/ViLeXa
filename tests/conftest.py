@@ -1,7 +1,20 @@
 import sys
 from pathlib import Path
 
-# Ensure project root is on sys.path so 'backend' package can be imported during tests
 ROOT_DIR = Path(__file__).resolve().parents[1]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+BACKEND_DIR = ROOT_DIR / "backend"
+
+# Two entries are required, because the package mixes two import styles.
+#
+#   ROOT_DIR     - tests do `from backend.main import app`
+#   BACKEND_DIR  - backend/__init__.py does `from core import config`, and
+#                  backend/main.py does `from api.v1.chat import router`;
+#                  those are absolute imports of modules that only exist at
+#                  the top level of backend/, which is also how the Dockerfile
+#                  runs the app (WORKDIR /app/backend).
+#
+# With only ROOT_DIR present, collection dies on
+# `ModuleNotFoundError: No module named 'core'` before a single test runs.
+for path in (ROOT_DIR, BACKEND_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
