@@ -18,3 +18,19 @@ BACKEND_DIR = ROOT_DIR / "backend"
 for path in (ROOT_DIR, BACKEND_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
+
+import pytest  # noqa: E402  (must follow the sys.path setup above)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _create_tables():
+    """Create the SQLite schema once per test session.
+
+    The app normally does this in its startup event, but that same hook also
+    runs chat_service.startup(), which loads the embedding models and dials
+    Qdrant. Tests should not need either, so the schema is created directly
+    instead of entering the TestClient context manager.
+    """
+    from core.database import init_db
+
+    init_db()
